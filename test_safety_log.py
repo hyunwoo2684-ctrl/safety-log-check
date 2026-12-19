@@ -24,14 +24,14 @@ class CommandTests(unittest.TestCase):
         result = run(ROOT / "examples/sample.csv")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout)["totals"],
-                         {"open": 2, "closed": 1, "overdue": 1})
+                         {"open": 2, "closed": 1, "overdue": 1, "no_due": 0})
 
     def test_historical_cutoff_and_future_close(self):
         result = self.rows(HEADER + "A,2026-11-01,fall,closed,2026-11-02,2026-11-11\n"
                            "B,2026-11-12,fire,open,,\n")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout)["totals"],
-                         {"open": 1, "closed": 0, "overdue": 1})
+                         {"open": 1, "closed": 0, "overdue": 1, "no_due": 0})
 
     def test_duplicate_and_invalid_dates(self):
         result = self.rows(HEADER + "A,2026-11-01,fire,open,,\n"
@@ -77,3 +77,16 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("NEVER-SHARE-IDENTIFIER", result.stdout)
         self.assertEqual(json.loads(result.stdout)["totals"]["open"], 1)
+
+    def test_no_due_counts_only_open_rows_as_of_cutoff(self):
+        result = self.rows(HEADER + "A,2026-11-01,fall,open,,\n"
+                           "B,2026-11-01,fall,closed,,2026-11-08\n"
+                           "C,2026-11-01,electrical,closed,,2026-11-12\n"
+                           "D,2026-11-01,fire,open,2026-11-10,\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["totals"],
+                         {"open": 3, "closed": 1, "overdue": 0, "no_due": 2})
+        self.assertEqual(report["by_category"]["fall"]["no_due"], 1)
+        self.assertEqual(report["by_category"]["electrical"]["no_due"], 1)
+        self.assertEqual(report["by_category"]["fire"]["no_due"], 0)

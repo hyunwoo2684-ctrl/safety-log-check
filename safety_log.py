@@ -74,10 +74,13 @@ def inspect(path, as_of):
             group = by_category.setdefault(category, Counter())
             for counts in (totals, group):
                 counts[state] += 1
-                if state == "open" and due and due < as_of:
-                    counts["overdue"] += 1
+                if state == "open":
+                    if due is None:
+                        counts["no_due"] += 1
+                    elif due < as_of:
+                        counts["overdue"] += 1
     def count_row(counter):
-        return {k: counter[k] for k in ("open", "closed", "overdue")}
+        return {k: counter[k] for k in ("open", "closed", "overdue", "no_due")}
     return {"as_of": as_of.isoformat(), "totals": count_row(totals),
             "by_category": {k: count_row(v) for k, v in sorted(by_category.items())}}, errors
 

@@ -1,13 +1,13 @@
 # Safety Log Check
 
-현장에서 기록한 **익명 안전점검 CSV**를 검사하고, 기준일 현재 열린 조치·완료·기한 초과 건수를 항목별로 집계합니다. Python 3.9+에서 별도 설치나 업로드 없이 실행됩니다. 초기 버전이며 법정 문서나 위험성평가·시정조치 확인을 대체하지 않습니다.
+현장에서 기록한 **익명 안전점검 CSV**를 검사하고, 기준일 현재 열린 조치·완료·기한 초과·조치기한 미지정 건수를 항목별로 집계합니다. Python 3.9+에서 별도 설치나 업로드 없이 실행됩니다. 초기 버전이며 법정 문서나 위험성평가·시정조치 확인을 대체하지 않습니다.
 
 ```sh
 python safety_log.py examples/sample.csv --as-of 2026-11-10
 python -m unittest -v
 ```
 
-Windows에서 `python`이 동작하지 않으면 `py`를 써보세요. 샘플 결과는 미완료 2건, 완료 1건이며, 미완료 중 기한 초과는 1건입니다.
+Windows에서 `python`이 동작하지 않으면 `py`를 써보세요. 샘플 결과는 미완료 2건, 완료 1건이며, 미완료 중 기한 초과는 1건, 조치기한 미지정은 0건입니다.
 
 | 열 | 입력 |
 |---|---|
@@ -18,7 +18,7 @@ Windows에서 `python`이 동작하지 않으면 `py`를 써보세요. 샘플 �
 | due_on | 조치기한 (YYYY-MM-DD, 없으면 빈칸) |
 | closed_on | 완료일 (closed일 때 날짜 필수, open은 빈칸) |
 
-UTF-8 CSV만 받으며, 엑셀의 'CSV UTF-8'도 지원합니다. 추가 열, 중복 ID, 맞지 않는 날짜는 줄 번호를 표시하고 집계를 중단합니다. 기준일이 조치기한과 같으면 초과가 아닙니다. 기준일 뒤 발견 건은 집계에서 빼고, 기준일 뒤 완료된 건은 기준일 기준 미완료로 셉니다. 조치가 재개된 이력이 있는 경우를 복원하지는 않습니다. 출력은 집계만 담지만, 소수 건의 집계도 공개 전에 검토하세요.
+UTF-8 CSV만 받으며, 엑셀의 'CSV UTF-8'도 지원합니다. 추가 열, 중복 ID, 맞지 않는 날짜는 줄 번호를 표시하고 집계를 중단합니다. 기준일이 조치기한과 같으면 초과가 아닙니다. 미완료 건의 조치기한이 비어 있으면 `no_due`에 포함하고, 기한 초과로 세지 않습니다. `no_due`와 `overdue`는 `open`에 포함되는 건수입니다. 기준일 뒤 발견 건은 집계에서 빼고, 기준일 뒤 완료된 건은 기준일 기준 미완료로 셉니다. 조치가 재개된 이력이 있는 경우를 복원하지는 않습니다. 출력은 집계만 담지만, 소수 건의 집계도 공개 전에 검토하세요.
 
 ## 개인정보 보호
 
@@ -30,6 +30,6 @@ UTF-8 CSV만 받으며, 엑셀의 'CSV UTF-8'도 지원합니다. 추가 열, �
 
 ---
 
-An offline checker for anonymized safety observation CSV files. It validates data and outputs as-of-date counts of open, closed, and overdue actions. Run the commands above with Python 3.9+. A row that closes after the reporting date is counted as open on that date. Please file reports with synthetic data only. This tool is not a compliance assessment or a substitute for corrective-action verification.
+An offline checker for anonymized safety observation CSV files. It validates data and outputs as-of-date counts of open and closed actions, including separate `overdue` and `no_due` counts for open actions. Run the commands above with Python 3.9+. A row that closes after the reporting date is counted as open on that date. Please file reports with synthetic data only. This tool is not a compliance assessment or a substitute for corrective-action verification.
 
 License: 0BSD.
